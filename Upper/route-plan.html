@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1440" />
+<title>Route Plan — Xahejo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FFFFFF;
+    --ink: #15171C;
+    --ink-soft: #2A2C33;
+    --muted: #6B7077;
+    --muted-2: #A2A6AE;
+    --line: rgba(15,23,42,0.08);
+    --line-2: rgba(15,23,42,0.04);
+    --blue: #2C7BE5;
+    --blue-bg: #E7F0FE;
+    --green: #16A34A;
+    --violet: #7C5CFC;
+    --orange: #FB923C;
+    --pink: #F472B6;
+    --amber: #F59E0B;
+
+    --map-bg: #EEEAE2;
+    --road: #FFFFFF;
+    --road-soft: #DDD9CF;
+    --road-yellow: #FBD96B;
+    --park: #D2E8C0;
+    --water: #B9D3EE;
+
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html, body {
+    font-family: var(--sans);
+    background: #E8E9ED;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: grid; place-items: start center;
+    padding: 20px 0;
+    font-size: 13px;
+  }
+
+  /* ============ CANVAS ============ */
+  .canvas {
+    width: 1357px;
+    height: 940px;
+    background: #FFFFFF;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 22px 56px -22px rgba(0,0,0,0.18);
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    width: 220px;
+    background: #FFFFFF;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px 12px;
+    flex-shrink: 0;
+  }
+  .user-card {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px 14px;
+  }
+  .user-card .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #C6BCFF, #7C5CFC);
+    color: #fff;
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .user-card .info { display: flex; flex-direction: column; }
+  .user-card .name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.1; }
+  .user-card .trial-badge {
+    background: var(--blue-bg); color: var(--blue);
+    font-size: 9.5px; font-weight: 700;
+    padding: 1.5px 6px; border-radius: 4px; margin-top: 3px;
+    display: inline-block; align-self: flex-start;
+  }
+
+  .nav-link {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px;
+    font-size: 13.5px; color: var(--ink-soft); font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .nav-link:hover { background: var(--line-2); }
+  .nav-link.active { background: #F4F4F6; color: var(--ink); font-weight: 600; }
+  .nav-link svg { width: 15px; height: 15px; opacity: 0.85; }
+
+  .nav-group { margin-top: 16px; }
+  .nav-group .gh {
+    font-size: 11px; color: var(--muted); font-weight: 600;
+    padding: 8px 12px 6px;
+    letter-spacing: 0.02em;
+  }
+
+  .side-footer {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .side-footer .nav-link.blue { color: var(--blue); font-weight: 500; }
+  .side-footer .nav-link.blue svg { color: var(--blue); opacity: 1; }
+  .dlbar {
+    margin-top: 18px;
+    padding: 0 10px 4px;
+  }
+  .dlbar .lbl { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  .dlbar .row { display: flex; gap: 8px; align-items: center; }
+  .dlbar .store {
+    width: 30px; height: 30px; border-radius: 7px;
+    background: #1F2937; color: #fff;
+    display: grid; place-items: center;
+  }
+  .dlbar .store svg { width: 14px; height: 14px; }
+  .dlbar .back {
+    margin-left: auto; width: 28px; height: 28px;
+    border-radius: 7px; background: #F4F4F6;
+    display: grid; place-items: center; color: var(--muted); cursor: pointer;
+  }
+  .dlbar .back svg { width: 13px; height: 13px; }
+
+  /* ============ MAIN ============ */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #FFFFFF;
+  }
+  .topbar h1 { font-size: 16px; font-weight: 600; color: var(--ink); }
+
+  .seg {
+    display: flex; background: #F4F4F6;
+    padding: 4px; border-radius: 10px;
+    gap: 2px;
+  }
+  .seg .opt {
+    padding: 6px 14px; font-size: 12.5px;
+    font-weight: 500; color: var(--muted);
+    border-radius: 7px; cursor: pointer;
+  }
+  .seg .opt.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 500; color: var(--ink);
+  }
+  .toggle .sw {
+    width: 32px; height: 18px; border-radius: 999px;
+    background: var(--blue);
+    position: relative;
+  }
+  .toggle .sw::after {
+    content: ""; position: absolute;
+    top: 2px; right: 2px; width: 14px; height: 14px;
+    background: #fff; border-radius: 50%;
+  }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 7px;
+    border: 1px solid var(--line);
+    background: #fff;
+    display: grid; place-items: center;
+    color: var(--muted); cursor: pointer;
+  }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  /* ============ MAP ============ */
+  .map-wrap {
+    flex: 1;
+    background: var(--map-bg);
+    position: relative;
+    overflow: hidden;
+    min-height: 360px;
+  }
+  .map-img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .route-overlay {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .map-search {
+    position: absolute; top: 14px; right: 60px;
+    background: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px; color: var(--ink); font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    z-index: 5;
+  }
+
+  /* Map controls */
+  .map-ctl-top {
+    position: absolute; top: 14px; left: 14px;
+    display: flex; gap: 8px; z-index: 5;
+  }
+  .map-pill {
+    display: flex; background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+  .map-pill .o {
+    padding: 7px 14px; font-size: 12px; font-weight: 500; color: var(--muted);
+    cursor: pointer;
+  }
+  .map-pill .o.active { color: var(--ink); font-weight: 600; }
+  .map-pill .o + .o { border-left: 1px solid var(--line); }
+  .map-icon-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: #fff; display: grid; place-items: center;
+    color: var(--muted); cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .map-icon-btn svg { width: 16px; height: 16px; }
+  .map-ctl-right {
+    position: absolute; top: 14px; right: 14px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 5;
+  }
+  .zoom {
+    position: absolute; top: 70px; left: 14px;
+    display: flex; flex-direction: column;
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    z-index: 5;
+  }
+  .zoom button {
+    width: 32px; height: 32px; border: 0; background: transparent;
+    color: var(--ink); font-size: 18px; cursor: pointer;
+  }
+  .zoom button + button { border-top: 1px solid var(--line); }
+
+  /* Pins */
+  .pin {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    opacity: 0;
+    animation: pinIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .pin.main { width: 26px; height: 26px; font-size: 11.5px; }
+  .pin.alt  { width: 22px; height: 22px; font-size: 10.5px; }
+  .pin.blue  { background: #2563EB; }
+  .pin.orange { background: #EA580C; }
+  @keyframes pinIn {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+    60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .end-tag {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: var(--ink); color: #fff;
+    padding: 3px 8px;
+    font-size: 10px; font-weight: 700;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    z-index: 4;
+  }
+
+  /* Route paths (polyline overlay, non-scaling stroke) */
+  .route-path {
+    fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff);
+  }
+  .route-1 { stroke: #15171C; stroke-width: 5; }
+  .route-2 { stroke: #2563EB; stroke-width: 5; }
+  .route-3 { stroke: #EA580C; stroke-width: 5; }
+  #route-1, #route-2, #route-3 {
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: drawRoute 2.4s ease-out forwards;
+  }
+  #route-1 { animation-delay: 0.1s; }
+  #route-2 { animation-delay: 0.3s; }
+  #route-3 { animation-delay: 0.5s; }
+  @keyframes drawRoute { to { stroke-dashoffset: 0; } }
+
+  /* ============ TIMELINE PANEL ============ */
+  .timeline {
+    /* head 60 + body 224 (driver head + 3 rows) + share-row 55, plus slack
+       so the last driver row is never clipped */
+    height: 350px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+  }
+  .tl-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tl-head .left { display: flex; align-items: baseline; gap: 14px; }
+  .tl-head .title { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .tl-head .date  { font-size: 12.5px; color: var(--muted); }
+  .tl-head .right { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .tl-head .right .icon-btn { background: #fff; border: 1px solid var(--line); }
+  .tl-head .right .chev {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--blue); color: #fff;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .tl-head .right .chev svg { width: 13px; height: 13px; }
+
+  .tl-body { flex: 1; display: flex; overflow: hidden; }
+
+  /* Driver column */
+  .tl-driver-col {
+    width: 360px; flex-shrink: 0;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+  }
+  .driver-head {
+    display: grid; grid-template-columns: 18px 1fr auto;
+    align-items: center; gap: 10px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  .driver-head .cb {
+    width: 14px; height: 14px; border-radius: 4px;
+    background: var(--blue); display: grid; place-items: center;
+  }
+  .driver-head .cb svg { width: 10px; height: 10px; color: #fff; }
+  .driver-head .gran {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; color: var(--muted-2);
+  }
+  .driver-row {
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    align-items: center; gap: 10px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line-2);
+    height: 64px;
+  }
+  .driver-row .cb {
+    width: 14px; height: 14px; border-radius: 3px;
+    background: var(--blue);
+    display: grid; place-items: center;
+  }
+  .driver-row .cb svg { width: 10px; height: 10px; color: #fff; }
+  .driver-row .meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .driver-row .nm {
+    font-size: 13.5px; font-weight: 600; color: var(--ink);
+    display: flex; align-items: center; gap: 7px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .driver-row .nm .pip {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); flex-shrink: 0;
+  }
+  .driver-row .stats { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .driver-row .ico-grp { display: flex; gap: 4px; color: var(--muted); }
+  .driver-row .ico-grp .i {
+    width: 24px; height: 24px; border-radius: 5px;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .driver-row .ico-grp .i:hover { background: var(--line-2); }
+  .driver-row .ico-grp .i svg { width: 13px; height: 13px; }
+
+  /* Time area */
+  .tl-time-col { flex: 1; overflow-x: auto; position: relative; }
+  /* Scrollbars would eat vertical space and clip the last driver row. */
+  .tl-time-col, .tl-driver-col { scrollbar-width: none; -ms-overflow-style: none; }
+  .tl-time-col::-webkit-scrollbar, .tl-driver-col::-webkit-scrollbar { width: 0; height: 0; }
+  .time-head {
+    display: flex; height: 36px;
+    border-bottom: 1px solid var(--line);
+    min-width: 900px;
+  }
+  .time-head .slot {
+    flex: 1;
+    font-size: 12px; color: var(--muted); font-weight: 500;
+    padding: 10px 8px;
+    border-right: 1px solid var(--line-2);
+  }
+
+  .time-grid { position: relative; min-width: 900px; }
+  .time-row {
+    display: flex; height: 64px;
+    border-bottom: 1px solid var(--line-2);
+    position: relative;
+  }
+  .time-row .col {
+    flex: 1; border-right: 1px solid var(--line-2);
+  }
+
+  /* Stop boxes: simple numbered squares connected by a line */
+  .stop-track {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    left: 1%; right: 1%;
+    height: 2px;
+    background: var(--ink);
+    z-index: 1;
+  }
+  .stop {
+    position: absolute;
+    top: 50%; transform: translate(-50%, -50%) scale(0.5);
+    width: 30px; height: 30px;
+    background: #fff;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; color: var(--ink);
+    z-index: 2;
+    opacity: 0;
+    animation: stopPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes stopPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    65% { transform: translate(-50%, -50%) scale(1.15); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  .stop.home, .stop.flag {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .stop.home svg, .stop.flag svg { width: 14px; height: 14px; }
+
+  .row-blue .stop-track { background: #2563EB; }
+  .row-blue .stop { border-color: #2563EB; color: #2563EB; }
+  .row-blue .stop.home, .row-blue .stop.flag { background: #2563EB; color: #fff; }
+
+  .row-orange .stop-track { background: #EA580C; }
+  .row-orange .stop { border-color: #EA580C; color: #EA580C; }
+  .row-orange .stop.home, .row-orange .stop.flag { background: #EA580C; color: #fff; }
+
+  /* Share footer */
+  .share-row {
+    padding: 10px 18px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--line);
+    background: #fff;
+  }
+  .share-row .back-link {
+    color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .share-row .right { display: flex; align-items: center; gap: 18px; }
+  .share-row a { color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .share-btn {
+    background: var(--blue); color: #fff;
+    padding: 9px 18px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    border: 0; cursor: pointer; font-family: inherit;
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="user-card">
+      <div class="avatar">XA</div>
+      <div class="info">
+        <div class="name">Xahejo</div>
+        <span class="trial-badge">Free Trial</span>
+      </div>
+    </div>
+
+    <div class="nav-link" style="margin-top: 4px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-group">
+      <div class="gh">Plan</div>
+      <div class="nav-link active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7"/></svg>
+        Route Plan
+      </div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Tasks
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="gh">Track</div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        Live Tracking
+      </div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+        Analytics
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="gh">Fleet Operations</div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 16h2a2 2 0 0 0 2-2V7H4v7a2 2 0 0 0 2 2h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        Vehicle Profiles
+      </div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="13" height="17" rx="1"/><path d="M16 8h3l2 3v9a1 1 0 0 1-1 1h-1a2 2 0 0 1-2-2v-6"/></svg>
+        Fuel Reports
+      </div>
+      <div class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 9v4M12 17h.01"/></svg>
+        Issue Reports
+      </div>
+    </div>
+
+    <div class="side-footer">
+      <div class="nav-link blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Onboarding guide
+      </div>
+      <div class="nav-link blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2-3 4"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Help &amp; FAQ
+      </div>
+      <div class="dlbar">
+        <div class="lbl">Download app</div>
+        <div class="row">
+          <div class="store"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 12.5c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.7 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2.1-1.5 2.5-.4 6.3 1 8.3.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7 1.3 0 1.7.7 2.7.7 1.1 0 1.9-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1-.1-2.1-.8-2.1-3.5zM15.3 6.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.5.6-1 1.7-.9 2.6 1 .1 2.1-.5 2.6-1.2z"/></svg></div>
+          <div class="store"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.2v15.6c0 .6.7 1 1.3.7l11.4-6.7-3.2-3.2L3 4.2zM14.4 11l3.3-3.3 3 1.7c.5.3.5 1.1 0 1.4l-3 1.8L14.4 11zM5.7 3.5l8.7 7.8L17 8.6 5.7 3.5z"/></svg></div>
+          <div class="back" style="margin-left:auto;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <h1>Route Plan</h1>
+      <div class="seg">
+        <div class="opt active">Route Plan</div>
+        <div class="opt">Crew Chat</div>
+      </div>
+      <div class="topbar-right">
+        <div class="toggle">Timeline <span class="sw"></span></div>
+        <div class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+        <div class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2-3 4"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div class="map-wrap">
+      <!-- Real Google Maps screenshot -->
+      <img class="map-img" src="map.webp" alt="Los Angeles map" />
+
+      <!-- Map location label (top-right) -->
+      <div class="map-search">Los Angeles, CA, USA</div>
+
+      <!-- Route line overlay (aligned to pin % coords) -->
+      <svg class="route-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- ROUTE 1 (Xahejo - black) — optimized west loop: out SE, return NW -->
+        <polyline id="route-1" class="route-path route-1" vector-effect="non-scaling-stroke"
+          points="9,28 17,31 25,34 32,38 39,42 46,46 50,41 46,33 41,27 35,20" />
+        <!-- ROUTE 2 (Adam - blue) — optimized east loop: out along bottom, back along top -->
+        <polyline id="route-2" class="route-path route-2" vector-effect="non-scaling-stroke"
+          points="55,52 61,55 66,57 72,60 78,61 84,58 88,52 90,45 84,42 76,44" />
+        <!-- ROUTE 3 (Maya - orange) — optimized north loop: out NE, back along top -->
+        <polyline id="route-3" class="route-path route-3" vector-effect="non-scaling-stroke"
+          points="54,45 58,38 62,31 66,25 70,19 64,13 57,12 51,15 47,22 43,16" />
+      </svg>
+
+      <!-- Map controls (top-left) -->
+      <div class="map-ctl-top">
+        <div class="map-pill">
+          <div class="o active">Map</div>
+          <div class="o">Satellite</div>
+        </div>
+        <div class="map-icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 21 9 3 21 9 14 12 12 21 3 21"/></svg>
+        </div>
+      </div>
+      <div class="zoom">
+        <button>+</button>
+        <button>−</button>
+      </div>
+      <div class="map-ctl-right">
+        <div class="map-icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+        <div class="map-icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+      </div>
+
+      <!-- ROUTE 1 PINS (Xahejo - black) — exact route-1 points -->
+      <div class="pin main" style="left:9%;  top:28%; animation-delay:0.20s;">1</div>
+      <div class="pin main" style="left:17%; top:31%; animation-delay:0.26s;">2</div>
+      <div class="pin main" style="left:25%; top:34%; animation-delay:0.32s;">3</div>
+      <div class="pin main" style="left:32%; top:38%; animation-delay:0.38s;">4</div>
+      <div class="pin main" style="left:39%; top:42%; animation-delay:0.44s;">5</div>
+      <div class="pin main" style="left:46%; top:46%; animation-delay:0.50s;">6</div>
+      <div class="pin main" style="left:50%; top:41%; animation-delay:0.56s;">7</div>
+      <div class="pin main" style="left:46%; top:33%; animation-delay:0.62s;">8</div>
+      <div class="pin main" style="left:41%; top:27%; animation-delay:0.68s;">9</div>
+      <div class="pin main" style="left:35%; top:20%; animation-delay:0.74s;">10</div>
+
+      <!-- END tag (after Xahejo's last stop) -->
+      <div class="end-tag" style="left:31%; top:14%;">END</div>
+
+      <!-- ROUTE 2 PINS (Adam Foster - blue) — exact route-2 points -->
+      <div class="pin alt blue" style="left:55%; top:52%; animation-delay:0.50s;">1</div>
+      <div class="pin alt blue" style="left:61%; top:55%; animation-delay:0.56s;">2</div>
+      <div class="pin alt blue" style="left:66%; top:57%; animation-delay:0.62s;">3</div>
+      <div class="pin alt blue" style="left:72%; top:60%; animation-delay:0.68s;">4</div>
+      <div class="pin alt blue" style="left:78%; top:61%; animation-delay:0.74s;">5</div>
+      <div class="pin alt blue" style="left:84%; top:58%; animation-delay:0.80s;">6</div>
+      <div class="pin alt blue" style="left:88%; top:52%; animation-delay:0.86s;">7</div>
+      <div class="pin alt blue" style="left:90%; top:45%; animation-delay:0.92s;">8</div>
+      <div class="pin alt blue" style="left:84%; top:42%; animation-delay:0.98s;">9</div>
+      <div class="pin alt blue" style="left:76%; top:44%; animation-delay:1.04s;">10</div>
+
+      <!-- ROUTE 3 PINS (Maya Thompson - orange) — exact route-3 points -->
+      <div class="pin alt orange" style="left:54%; top:45%; animation-delay:0.80s;">1</div>
+      <div class="pin alt orange" style="left:58%; top:38%; animation-delay:0.86s;">2</div>
+      <div class="pin alt orange" style="left:62%; top:31%; animation-delay:0.92s;">3</div>
+      <div class="pin alt orange" style="left:66%; top:25%; animation-delay:0.98s;">4</div>
+      <div class="pin alt orange" style="left:70%; top:19%; animation-delay:1.04s;">5</div>
+      <div class="pin alt orange" style="left:64%; top:13%; animation-delay:1.10s;">6</div>
+      <div class="pin alt orange" style="left:57%; top:12%; animation-delay:1.16s;">7</div>
+      <div class="pin alt orange" style="left:51%; top:15%; animation-delay:1.22s;">8</div>
+      <div class="pin alt orange" style="left:47%; top:22%; animation-delay:1.28s;">9</div>
+      <div class="pin alt orange" style="left:43%; top:16%; animation-delay:1.34s;">10</div>
+    </div>
+
+    <!-- ============ TIMELINE ============ -->
+    <div class="timeline">
+
+      <!-- Header -->
+      <div class="tl-head">
+        <div class="left">
+          <span class="title">Route Plan - 1</span>
+          <span class="date">28-06-2026</span>
+        </div>
+        <div class="seg" style="margin: 0;">
+          <div class="opt active">Timeline</div>
+          <div class="opt">Routes</div>
+        </div>
+        <div class="right">
+          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h12a4 4 0 1 1 0 8h-5"/></svg></div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H8a4 4 0 1 0 0 8h5"/></svg></div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></div>
+          <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></div>
+        </div>
+      </div>
+
+      <!-- Timeline body -->
+      <div class="tl-body">
+
+        <!-- Driver column -->
+        <div class="tl-driver-col">
+          <div class="driver-head">
+            <div class="cb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg></div>
+            <span>Driver</span>
+            <span class="gran">30min <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+
+          <div class="driver-row">
+            <div class="cb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg></div>
+            <div class="meta">
+              <span class="nm">Xahejo <span class="pip"></span></span>
+              <span class="stats">10 stops · 3h 12m 35s · 59.20 mi</span>
+            </div>
+            <div class="ico-grp">
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></div>
+            </div>
+          </div>
+
+          <div class="driver-row">
+            <div class="cb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg></div>
+            <div class="meta">
+              <span class="nm">Adam Foster <span class="pip"></span></span>
+              <span class="stats">10 stops · 2h 58m 12s · 47.80 mi</span>
+            </div>
+            <div class="ico-grp">
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></div>
+            </div>
+          </div>
+
+          <div class="driver-row">
+            <div class="cb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg></div>
+            <div class="meta">
+              <span class="nm">Maya Thompson <span class="pip"></span></span>
+              <span class="stats">10 stops · 3h 24m 08s · 63.45 mi</span>
+            </div>
+            <div class="ico-grp">
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg></div>
+              <div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time area -->
+        <div class="tl-time-col">
+
+          <!-- Time scale (08:00 - 11:30 = 8 slots of 30min) -->
+          <div class="time-head">
+            <div class="slot">08:00</div>
+            <div class="slot">08:30</div>
+            <div class="slot">09:00</div>
+            <div class="slot">09:30</div>
+            <div class="slot">10:00</div>
+            <div class="slot">10:30</div>
+            <div class="slot">11:00</div>
+            <div class="slot">11:30</div>
+          </div>
+
+          <div class="time-grid">
+
+            <!-- Row 1 - Xahejo (10 stops) -->
+            <div class="time-row">
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="stop-track"></div>
+              <div class="stop home"  style="left: 1%;  animation-delay: 0.10s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20h-6v-6h-6v6H3z"/></svg></div>
+              <div class="stop"       style="left: 9%;  animation-delay: 0.18s;">1</div>
+              <div class="stop"       style="left: 18%; animation-delay: 0.26s;">2</div>
+              <div class="stop"       style="left: 28%; animation-delay: 0.34s;">3</div>
+              <div class="stop"       style="left: 37%; animation-delay: 0.42s;">4</div>
+              <div class="stop"       style="left: 46%; animation-delay: 0.50s;">5</div>
+              <div class="stop"       style="left: 55%; animation-delay: 0.58s;">6</div>
+              <div class="stop"       style="left: 64%; animation-delay: 0.66s;">7</div>
+              <div class="stop"       style="left: 73%; animation-delay: 0.74s;">8</div>
+              <div class="stop"       style="left: 82%; animation-delay: 0.82s;">9</div>
+              <div class="stop"       style="left: 91%; animation-delay: 0.90s;">10</div>
+              <div class="stop flag"  style="left: 99%; animation-delay: 0.98s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4h12l-2 4 2 4H4"/></svg></div>
+            </div>
+
+            <!-- Row 2 - Adam Foster (10 stops) -->
+            <div class="time-row row-blue">
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="stop-track"></div>
+              <div class="stop home"  style="left: 1%;  animation-delay: 0.18s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20h-6v-6h-6v6H3z"/></svg></div>
+              <div class="stop"       style="left: 10%; animation-delay: 0.26s;">1</div>
+              <div class="stop"       style="left: 19%; animation-delay: 0.34s;">2</div>
+              <div class="stop"       style="left: 29%; animation-delay: 0.42s;">3</div>
+              <div class="stop"       style="left: 38%; animation-delay: 0.50s;">4</div>
+              <div class="stop"       style="left: 47%; animation-delay: 0.58s;">5</div>
+              <div class="stop"       style="left: 56%; animation-delay: 0.66s;">6</div>
+              <div class="stop"       style="left: 65%; animation-delay: 0.74s;">7</div>
+              <div class="stop"       style="left: 74%; animation-delay: 0.82s;">8</div>
+              <div class="stop"       style="left: 83%; animation-delay: 0.90s;">9</div>
+              <div class="stop"       style="left: 91%; animation-delay: 0.98s;">10</div>
+              <div class="stop flag"  style="left: 99%; animation-delay: 1.06s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4h12l-2 4 2 4H4"/></svg></div>
+            </div>
+
+            <!-- Row 3 - Maya Thompson (10 stops) -->
+            <div class="time-row row-orange">
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="col"></div><div class="col"></div><div class="col"></div><div class="col"></div>
+              <div class="stop-track"></div>
+              <div class="stop home"  style="left: 1%;  animation-delay: 0.26s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20h-6v-6h-6v6H3z"/></svg></div>
+              <div class="stop"       style="left: 9%;  animation-delay: 0.34s;">1</div>
+              <div class="stop"       style="left: 18%; animation-delay: 0.42s;">2</div>
+              <div class="stop"       style="left: 27%; animation-delay: 0.50s;">3</div>
+              <div class="stop"       style="left: 36%; animation-delay: 0.58s;">4</div>
+              <div class="stop"       style="left: 45%; animation-delay: 0.66s;">5</div>
+              <div class="stop"       style="left: 54%; animation-delay: 0.74s;">6</div>
+              <div class="stop"       style="left: 63%; animation-delay: 0.82s;">7</div>
+              <div class="stop"       style="left: 73%; animation-delay: 0.90s;">8</div>
+              <div class="stop"       style="left: 82%; animation-delay: 0.98s;">9</div>
+              <div class="stop"       style="left: 91%; animation-delay: 1.06s;">10</div>
+              <div class="stop flag"  style="left: 99%; animation-delay: 1.14s;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4h12l-2 4 2 4H4"/></svg></div>
+            </div>
+
+            <!-- Playhead -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Share footer -->
+      <div class="share-row">
+        <span class="back-link">Back</span>
+        <div class="right">
+          <a>Share URL</a>
+          <button class="share-btn">Share to Drivers</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+</body>
+</html>

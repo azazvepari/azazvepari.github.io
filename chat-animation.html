@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1440, initial-scale=1" />
+<title>FieldCamp — Chat Animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #FAFAFA;
+    --bg-2:      #FFFFFF;
+    --surface:   rgba(0,0,0,0.03);
+    --surface-2: rgba(0,0,0,0.05);
+    --border:    rgba(0,0,0,0.08);
+    --border-2:  rgba(0,0,0,0.14);
+    --text:      #0A0A0A;
+    --text-2:    #242328;
+    --muted:     #6B6B70;
+    --muted-2:   #A8A8AE;
+    --green-bg:  #E8F7EE;
+    --green:     #0FA958;
+    --amber-bg:  #FFF4DA;
+    --amber:     #B8770A;
+    --blue-bg:   #E8F0FE;
+    --blue:      #2563EB;
+  }
+
+  html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #EDEDEE;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* ================== APP SHELL ================== */
+  .stage {
+    width: 1320px;
+    height: 820px;
+    background: var(--bg);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    box-shadow:
+      0 1px 0 rgba(0,0,0,0.04),
+      0 24px 60px -20px rgba(0,0,0,0.18),
+      0 8px 24px -10px rgba(0,0,0,0.12);
+    position: relative;
+  }
+
+  /* ============= SIDEBAR ============= */
+  .sidebar {
+    width: 248px;
+    height: 100%;
+    background: #F4F4F5;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    flex-shrink: 0;
+  }
+  .side-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 8px 16px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 18px; color: var(--text-2);
+    letter-spacing: -0.01em;
+  }
+  .logo svg { width: 22px; height: 22px; }
+  .side-icons { display: flex; gap: 4px; color: var(--muted); }
+  .side-icons .ico {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .side-icons .ico:hover { background: var(--surface); }
+
+  .nav-section { margin-top: 8px; }
+  .nav-label {
+    font-size: 11px; font-weight: 600; color: var(--muted-2);
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 14px 10px 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 9px 10px; border-radius: 9px;
+    font-size: 14px; color: var(--text-2); font-weight: 500;
+    cursor: pointer;
+  }
+  .nav-item:hover { background: var(--surface); }
+  .nav-item.active { background: var(--bg-2); box-shadow: 0 1px 0 rgba(0,0,0,0.03), inset 0 0 0 1px var(--border); }
+  .nav-item svg { width: 17px; height: 17px; opacity: 0.85; }
+  .nav-item .beta {
+    margin-left: auto; font-size: 9px; font-weight: 700;
+    background: var(--text); color: #fff;
+    padding: 2px 5px; border-radius: 4px; letter-spacing: 0.04em;
+  }
+
+  .side-bottom { margin-top: auto; padding: 8px; }
+  .trial {
+    background: #FFF4DA; border: 1px solid #F2DDA1;
+    border-radius: 12px; padding: 12px; margin-bottom: 10px;
+  }
+  .trial-row { display: flex; align-items: center; gap: 8px; color: #6E5310; font-size: 13px; font-weight: 500; margin-bottom: 10px; }
+  .trial-btn {
+    width: 100%; background: var(--text); color: #fff;
+    border: 0; padding: 9px; border-radius: 9px;
+    font-weight: 600; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  .voice-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 9px;
+    font-size: 14px; color: var(--text-2); font-weight: 500;
+  }
+  .voice-row .beta-pill {
+    margin-left: auto; font-size: 9px; font-weight: 700;
+    background: var(--text); color: #fff;
+    padding: 2px 5px; border-radius: 4px;
+  }
+  .profile-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 9px;
+    font-size: 14px; color: var(--text-2); font-weight: 500;
+  }
+  .profile-row .avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #A78BFA, #6366F1);
+    color: #fff; font-size: 11px; font-weight: 600;
+    display: grid; place-items: center;
+  }
+
+  /* ============= CHAT MAIN ============= */
+  .main {
+    flex: 1; height: 100%;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    position: relative;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid transparent;
+  }
+  .top-left, .top-right {
+    display: flex; align-items: center; gap: 18px;
+    color: var(--text-2); font-size: 14px; font-weight: 500;
+  }
+  .top-left .back { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .top-right .tr-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  .chat-area {
+    flex: 1; overflow: hidden;
+    padding: 8px 0 0;
+    display: flex; flex-direction: column;
+  }
+  .chat-scroll {
+    flex: 1; overflow-y: auto;
+    padding: 14px 72px 24px;
+    scroll-behavior: smooth;
+  }
+  .chat-scroll::-webkit-scrollbar { width: 0; }
+
+  .msg { margin-bottom: 14px; opacity: 0; display: none; }
+  .msg.shown { display: block; }
+  .msg-user { /* display set in JS via type-aware showMsg */ }
+  .msg-user.shown {
+    display: flex !important;
+    justify-content: flex-end;
+  }
+  .msg-user .bubble {
+    background: var(--text);          /* black primary */
+    color: #FFFFFF;
+    padding: 12px 20px;
+    border-radius: 22px;
+    font-size: 14.5px;
+    max-width: 65%;
+    line-height: 1.45;
+    font-weight: 400;
+    box-shadow: 0 2px 8px -2px rgba(0,0,0,0.18), 0 1px 0 rgba(255,255,255,0.04) inset;
+  }
+  .msg-ai .ai-text {
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.55;
+    max-width: 92%;
+  }
+  .msg-ai .ai-text b { font-weight: 600; }
+  .msg-ai .ai-text .ok {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--green); color: #fff;
+    font-size: 11px; margin-right: 6px;
+    vertical-align: -3px;
+  }
+
+  /* ====== Typing indicator ====== */
+  .typing {
+    display: inline-flex; gap: 5px; padding: 8px 0;
+  }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted-2);
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* ====== CARD ====== */
+  .card {
+    margin-top: 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    max-width: 620px;
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  .card.in {
+    animation: cardIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes cardIn {
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-blue  { background: var(--blue-bg);  color: var(--blue);  }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+
+  .card h3 {
+    font-size: 16px; font-weight: 600;
+    color: var(--text); margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 32px;
+    row-gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .field.in { animation: fieldIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes fieldIn { to { opacity: 1; transform: translateY(0); } }
+
+  .field .lbl { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .field .val { font-size: 14px; color: var(--text); font-weight: 500; }
+
+  .card .cta {
+    background: var(--text); color: #fff;
+    border: 0; padding: 9px 18px;
+    border-radius: 999px; font-weight: 600;
+    font-size: 13px; cursor: pointer;
+    font-family: inherit;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.6s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* ====== Rescheduled list ====== */
+  .resched-card { padding: 14px 18px; }
+  .resched-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .resched-head .check {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--green-bg); color: var(--green);
+    display: grid; place-items: center; font-weight: 700;
+  }
+  .resched-head .htext { font-weight: 600; font-size: 14px; color: var(--text); }
+  .resched-head .hsub  { font-size: 12px; color: var(--muted); }
+
+  .resched-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr auto auto;
+    gap: 12px; align-items: center;
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--border);
+    opacity: 0; transform: translateX(-10px);
+    font-size: 13px;
+  }
+  .resched-row:last-child { border-bottom: 0; }
+  .resched-row.in { animation: rowIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes rowIn { to { opacity: 1; transform: translateX(0); } }
+
+  .resched-row .client { font-weight: 500; color: var(--text); font-size: 13.5px; }
+  .resched-row .svc { color: var(--muted); font-size: 12px; }
+  .resched-row .time-old { color: var(--muted-2); text-decoration: line-through; font-size: 12.5px; }
+  .resched-row .time-new {
+    background: var(--surface);
+    padding: 4px 9px; border-radius: 6px;
+    font-size: 12.5px; font-weight: 500; color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .resched-row .time-new::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+  }
+
+  /* ====== Input bar ====== */
+  .input-bar {
+    margin: 0 28px 22px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 2px 8px -2px rgba(0,0,0,0.04);
+  }
+  .input-bar .plus {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid var(--border-2);
+    display: grid; place-items: center;
+    color: var(--muted); cursor: pointer;
+    flex-shrink: 0;
+  }
+  .input-bar .ph {
+    flex: 1; color: var(--muted-2); font-size: 14.5px;
+    position: relative;
+  }
+  .caret {
+    display: inline-block; width: 1.5px; height: 16px;
+    background: var(--text); vertical-align: -3px;
+    animation: blink 1s infinite;
+    margin-left: 1px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .typed { color: var(--text); }
+  .input-bar .icons-r { display: flex; gap: 6px; color: var(--muted); }
+  .input-bar .ico-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .input-bar .send {
+    background: var(--text); color: #fff;
+    transition: background 0.25s ease, transform 0.12s ease, opacity 0.25s ease;
+  }
+  .input-bar .send.disabled {
+    background: #D4D4D8;
+    color: #FFFFFF;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  .input-bar .send.clicked {
+    animation: sendClick 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes sendClick {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(0.78); background: #3A3A3F; }
+    100% { transform: scale(1); }
+  }
+
+  /* ====== Reveal animations ====== */
+  .reveal-up {
+    animation: revealUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes revealUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  /* User bubble emerges UP from the input bar */
+  .reveal-right {
+    animation: bubbleEmerge 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform-origin: bottom right;
+  }
+  @keyframes bubbleEmerge {
+    0% {
+      opacity: 0;
+      transform: translateY(280px) scale(0.78);
+      filter: blur(3px);
+    }
+    55% { opacity: 1; filter: blur(0); }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+  }
+
+  /* Whole-chat fade out before loop restart */
+  .chat-scroll.fading-out { animation: chatFade 0.6s ease forwards; }
+  @keyframes chatFade {
+    to { opacity: 0; }
+  }
+  .chat-scroll.fading-in { animation: chatFadeIn 0.5s ease forwards; }
+  @keyframes chatFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* progress bar (replay) */
+  .progress {
+    position: absolute; bottom: 0; left: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--text), transparent);
+    width: 0%;
+    opacity: 0.15;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="side-top">
+      <div class="logo">
+        <svg viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M40.93 49.16C41 56.79 34.86 63.03 27.23 63.09 34.86 63.02 41.1 69.16 41.16 76.79 41.09 69.16 47.23 62.92 54.86 62.86 47.23 62.93 40.99 56.79 40.93 49.16Z" fill="#242328"/>
+          <path d="M70.98 0.4H7.74C3.69 0.4 0.4 3.68 0.4 7.73 0.4 11.79 3.69 15.07 7.74 15.07H70.98C75.03 15.07 78.32 11.79 78.32 7.73 78.32 3.68 75.03 0.4 70.98 0.4Z" fill="#242328"/>
+          <path d="M7.74 87.11C3.79 87.11 0.59 83.91 0.59 79.96V68.14C0.59 45.22 19.23 26.58 42.14 26.58H63.23C67.18 26.58 70.38 29.78 70.38 33.73 70.38 37.68 67.18 40.88 63.23 40.88H42.14C27.12 40.88 14.9 53.1 14.9 68.12V79.94C14.9 83.89 11.7 87.09 7.75 87.09L7.74 87.11Z" fill="#242328"/>
+        </svg>
+        FieldCamp
+      </div>
+      <div class="side-icons">
+        <div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+        <div class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></div>
+      </div>
+    </div>
+
+    <div class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      Home
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.5A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.5Z"/></svg>
+      Inbox
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5 3 22l5.5-1.5"/><path d="M14 6 18 10"/><path d="M21 3s-3 1-7 5-7 11-7 11 7-3 11-7 5-7 5-7l-2-2Z"/></svg>
+      Agents
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Workspace</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg>
+        Clients
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+        Requests
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Jobs
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
+        Calendar
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Growth</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg>
+        Estimates
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+        Invoices
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+        Analytics
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        Products &amp; Services
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8.5 12 3 3 8.5V20l9 1 9-1z"/><path d="M3 8.5 12 14l9-5.5M12 14v8"/></svg>
+        Warehouse
+      </div>
+    </div>
+
+    <div class="side-bottom">
+      <div class="voice-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+        Voice <span class="beta-pill">BETA</span>
+      </div>
+      <div class="profile-row">
+        <div class="avatar">JA</div>
+        Profile
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN CHAT ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="top-left">
+        <div class="back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          Home
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="tr-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New Chat
+        </div>
+        <div class="tr-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+          Chat History
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-area">
+      <div class="chat-scroll" id="scroll">
+
+        <!-- ===== Conversation =====-->
+
+        <!-- Msg 1: user -->
+        <div class="msg msg-user" id="m1">
+          <div class="bubble">Create a plumbing service job for John tomorrow at 11 AM.</div>
+        </div>
+
+        <!-- AI thinking -->
+        <div class="msg msg-ai" id="m1t">
+          <div class="ai-text"><div class="typing"><span></span><span></span><span></span></div></div>
+        </div>
+
+        <!-- AI reply 1 -->
+        <div class="msg msg-ai" id="m1r">
+          <div class="ai-text">
+            <span class="ok">✓</span>
+            Done. I've scheduled a <b>plumbing service</b> job for <b>John Carter</b> tomorrow at <b>11:00 AM</b>.
+          </div>
+
+          <div class="card" id="card1">
+            <span class="badge badge-blue">Scheduled</span>
+            <h3>Job #JC-1042 · Plumbing Service</h3>
+
+            <div class="grid2">
+              <div class="field" data-i="1">
+                <div class="lbl">Client</div>
+                <div class="val">John Carter</div>
+              </div>
+              <div class="field" data-i="2">
+                <div class="lbl">Service Type</div>
+                <div class="val">Plumbing — Pipe Repair</div>
+              </div>
+              <div class="field" data-i="3">
+                <div class="lbl">Date</div>
+                <div class="val">Tomorrow · May 24, 2026</div>
+              </div>
+              <div class="field" data-i="4">
+                <div class="lbl">Time</div>
+                <div class="val">11:00 AM – 12:30 PM</div>
+              </div>
+              <div class="field" data-i="5">
+                <div class="lbl">Address</div>
+                <div class="val">128 Lexington Ave, NY</div>
+              </div>
+              <div class="field" data-i="6">
+                <div class="lbl">Assigned Tech</div>
+                <div class="val">Marcus Lee</div>
+              </div>
+            </div>
+
+            <button class="cta">View Job</button>
+          </div>
+        </div>
+
+        <!-- Msg 2: user -->
+        <div class="msg msg-user" id="m2">
+          <div class="bubble">Move all today's AC services after 4 PM due to rain.</div>
+        </div>
+
+        <!-- AI thinking 2 -->
+        <div class="msg msg-ai" id="m2t">
+          <div class="ai-text"><div class="typing"><span></span><span></span><span></span></div></div>
+        </div>
+
+        <!-- AI reply 2 -->
+        <div class="msg msg-ai" id="m2r">
+          <div class="ai-text">
+            <span class="ok">✓</span>
+            <b>4 appointments</b> rescheduled and customers notified.
+          </div>
+
+          <div class="card resched-card" id="card2">
+            <div class="resched-head">
+              <div class="check">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg>
+              </div>
+              <div>
+                <div class="htext">AC Services rescheduled</div>
+                <div class="hsub">Today · After 4:00 PM → Tomorrow</div>
+              </div>
+              <span class="badge badge-green" style="margin-left:auto; margin-bottom:0;">Notified</span>
+            </div>
+
+            <div class="resched-row" data-i="1">
+              <div>
+                <div class="client">Sarah Miller</div>
+                <div class="svc">AC Installation</div>
+              </div>
+              <div class="svc">42 W 14th St</div>
+              <span class="time-old">4:00 PM</span>
+              <span class="time-new">Tomorrow · 10:00 AM</span>
+            </div>
+            <div class="resched-row" data-i="2">
+              <div>
+                <div class="client">David Kim</div>
+                <div class="svc">AC Maintenance</div>
+              </div>
+              <div class="svc">88 Greene St</div>
+              <span class="time-old">4:30 PM</span>
+              <span class="time-new">Tomorrow · 11:30 AM</span>
+            </div>
+            <div class="resched-row" data-i="3">
+              <div>
+                <div class="client">Emily Rodriguez</div>
+                <div class="svc">AC Repair</div>
+              </div>
+              <div class="svc">214 Mott St</div>
+              <span class="time-old">5:00 PM</span>
+              <span class="time-new">Tomorrow · 1:00 PM</span>
+            </div>
+            <div class="resched-row" data-i="4">
+              <div>
+                <div class="client">Robert Chen</div>
+                <div class="svc">AC Diagnostic</div>
+              </div>
+              <div class="svc">59 E 23rd St</div>
+              <span class="time-old">5:30 PM</span>
+              <span class="time-new">Tomorrow · 2:30 PM</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Input bar -->
+      <div class="input-bar">
+        <div class="plus">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div class="ph"><span id="ghost">Assign a task or ask anything</span><span id="typedTxt" class="typed"></span><span class="caret" id="caret"></span></div>
+        <div class="icons-r">
+          <div class="ico-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+          </div>
+          <div class="ico-btn send disabled" id="sendBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress" id="progress"></div>
+  </main>
+</div>
+
+<script>
+  // ============ Animation Sequencer ============
+  const $ = (s) => document.querySelector(s);
+
+  const ghost     = $('#ghost');
+  const typedTxt  = $('#typedTxt');
+  const caret     = $('#caret');
+  const progress  = $('#progress');
+  const scroller  = $('#scroll');
+  const sendBtn   = $('#sendBtn');
+
+  const ALL_MSGS = ['#m1', '#m1t', '#m1r', '#m2', '#m2t', '#m2r'];
+
+  function reset() {
+    ALL_MSGS.forEach(id => {
+      const el = $(id);
+      el.classList.remove('shown', 'reveal-up', 'reveal-right');
+      el.style.opacity = '0';
+      el.style.transform = '';
+      el.style.animation = '';
+      el.style.display = 'none';
+    });
+    $('#card1').classList.remove('in');
+    $('#card2').classList.remove('in');
+    document.querySelectorAll('.field').forEach(f => f.classList.remove('in'));
+    document.querySelectorAll('.resched-row').forEach(r => r.classList.remove('in'));
+    typedTxt.textContent = '';
+    ghost.style.display = '';
+    scroller.scrollTop = 0;
+    progress.style.transition = 'none';
+    progress.style.width = '0%';
+    sendBtn.classList.add('disabled');
+    sendBtn.classList.remove('clicked');
+  }
+
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+  async function typeInto(text, perChar = 30) {
+    ghost.style.display = 'none';
+    typedTxt.textContent = '';
+    for (let i = 0; i < text.length; i++) {
+      typedTxt.textContent += text[i];
+      // Enable send button as soon as there's input
+      if (i === 0) sendBtn.classList.remove('disabled');
+      await wait(perChar + Math.random() * 16);
+    }
+  }
+
+  function clickSend() {
+    sendBtn.classList.remove('clicked');
+    void sendBtn.offsetHeight;
+    sendBtn.classList.add('clicked');
+    setTimeout(() => sendBtn.classList.remove('clicked'), 340);
+  }
+
+  function disableSend() {
+    sendBtn.classList.add('disabled');
+  }
+
+  function showMsg(id, dir = 'up') {
+    const el = $(id);
+    // Don't force inline display — let .shown class drive it (flex for user, block for ai)
+    el.style.display = '';
+    el.style.opacity = '';
+    el.style.transform = '';
+    el.classList.add('shown');
+    // reflow to restart animation
+    el.style.animation = 'none';
+    void el.offsetHeight;
+    el.style.animation = '';
+    el.classList.remove('reveal-up', 'reveal-right');
+    void el.offsetHeight;
+    el.classList.add(dir === 'right' ? 'reveal-right' : 'reveal-up');
+  }
+
+  function hideMsg(id) {
+    const el = $(id);
+    el.style.transition = 'opacity 0.25s ease';
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.classList.remove('shown', 'reveal-up', 'reveal-right');
+      el.style.display = 'none';
+    }, 260);
+  }
+
+  // Smooth-scroll so the given element sits ~60px from top of the scroll viewport.
+  // This keeps user message visible while leaving room for the answer card below.
+  function scrollMsgToTop(id, offset = 24) {
+    const el = $(id);
+    if (!el) return;
+    const target = el.offsetTop - offset;
+    scroller.scrollTo({ top: target, behavior: 'smooth' });
+  }
+
+  async function staggerFields(selector, baseDelay = 70) {
+    const fields = document.querySelectorAll(selector);
+    fields.forEach((f, i) => {
+      setTimeout(() => f.classList.add('in'), i * baseDelay);
+    });
+    await wait(fields.length * baseDelay + 400);
+  }
+
+  async function sequence() {
+    reset();
+    progress.style.transition = 'width 22s linear';
+    requestAnimationFrame(() => progress.style.width = '100%');
+
+    await wait(700);
+
+    // ============ TURN 1 ============
+    await typeInto('Create a plumbing service job for John tomorrow at 11 AM.');
+    await wait(260);
+
+    clickSend();                                // press animation on the send button
+    await wait(120);
+    typedTxt.textContent = '';
+    ghost.style.display = '';
+    disableSend();                              // input cleared → disable again
+    showMsg('#m1', 'right');                    // bubble emerges UP from input bar
+    await wait(700);                            // let bubble emerge animation finish
+
+    showMsg('#m1t');
+    await wait(1200);
+
+    hideMsg('#m1t');
+    await wait(260);
+    showMsg('#m1r');
+    await wait(220);
+
+    $('#card1').classList.add('in');
+    await wait(380);
+    await staggerFields('#card1 .field', 70);
+    await wait(1700);
+
+    // ============ TURN 2 ============
+    // No scroll push — turn 2 simply appears below turn 1; both stay visible
+    await typeInto("Move all today's AC services after 4 PM due to rain.");
+    await wait(260);
+    clickSend();
+    await wait(120);
+    typedTxt.textContent = '';
+    ghost.style.display = '';
+    disableSend();
+    showMsg('#m2', 'right');                    // emerges from input bar again
+    await wait(700);
+
+    showMsg('#m2t');
+    await wait(1200);
+    hideMsg('#m2t');
+    await wait(260);
+    showMsg('#m2r');
+    await wait(220);
+
+    $('#card2').classList.add('in');
+    await wait(380);
+    await staggerFields('#card2 .resched-row', 100);
+
+    // Gently scroll so the second card's bottom is fully visible above the input bar
+    await wait(200);
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+
+    // Hold both exchanges on screen
+    await wait(2800);
+
+    // ============ Smooth loop transition ============
+    scroller.classList.add('fading-out');
+    await wait(620);
+    scroller.classList.remove('fading-out');
+    scroller.classList.add('fading-in');
+    setTimeout(() => scroller.classList.remove('fading-in'), 520);
+
+    // Loop
+    sequence();
+  }
+
+  // Kick off
+  window.addEventListener('load', () => {
+    setTimeout(sequence, 400);
+  });
+</script>
+
+</body>
+</html>

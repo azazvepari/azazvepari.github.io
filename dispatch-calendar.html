@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1440" />
+<title>Dispatch Calendar — FieldCamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FBFBFD;
+    --surface: #FFFFFF;
+    --ink: #0E0E12;
+    --ink-soft: #1F1F26;
+    --muted: #6B6B70;
+    --muted-2: #A8A8AE;
+    --line: rgba(15,15,30,0.08);
+    --line-2: rgba(15,15,30,0.04);
+
+    --green: #0FA958;
+    --green-bg: #E5F5EC;
+    --amber: #B8770A;
+    --amber-bg: #FFF1D6;
+    --blue: #3B82F6;
+    --blue-bg: #E6EEFE;
+    --pink: #EC4899;
+    --pink-bg: #FCE7F0;
+    --red: #DC2626;
+    --red-soft: #FFE4E6;
+
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --hand: 'Caveat', cursive;
+  }
+
+  html, body {
+    background: #EDEDEF;
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: grid; place-items: start center;
+    padding: 30px 0;
+  }
+
+  /* ============ CANVAS ============ */
+  .canvas {
+    width: 1357px;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 22px 26px 26px;
+    position: relative;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 20px 50px -20px rgba(0,0,0,0.12);
+    font-size: 13px;
+  }
+
+  /* ============ HEADER ============ */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .title-group { display: flex; align-items: baseline; gap: 12px; }
+  .title-group h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+  .title-group span { font-size: 13px; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ctl {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 12.5px; font-weight: 500; color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .ctl svg { width: 12px; height: 12px; }
+  .ctl.arrow { padding: 0; width: 32px; justify-content: center; }
+  .ctl.icon-btn { padding: 0; width: 32px; justify-content: center; }
+  .ctl.today { background: #fff; }
+
+  /* ============ BODY GRID ============ */
+  .body {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 18px;
+  }
+
+  /* ============ CALENDAR ============ */
+  .calendar {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    position: relative;
+  }
+
+  /* Tech header row */
+  .tech-row {
+    display: grid;
+    grid-template-columns: 50px repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+  }
+  .tech-cell {
+    padding: 12px 14px;
+    border-right: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .tech-cell:last-child { border-right: 0; }
+  .tech-cell.empty { background: #FCFCFD; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .avatar.aw { background: linear-gradient(135deg, #F8A88B, #F47A4F); }
+  .avatar.cp { background: linear-gradient(135deg, #C7B6E6, #9F86C7); }
+  .avatar.ob { background: linear-gradient(135deg, #FFB68E, #FF8A4D); }
+  .tech-info { flex: 1; min-width: 0; }
+  .tech-info .name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .tech-info .role { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .pill {
+    display: inline-block;
+    font-size: 10.5px; font-weight: 600;
+    padding: 3px 8px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.green { background: var(--green-bg); color: var(--green); }
+  .pill.amber { background: var(--amber-bg); color: var(--amber); }
+
+  /* All-day row */
+  .allday {
+    display: grid;
+    grid-template-columns: 50px repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+    min-height: 38px;
+  }
+  .allday .h-label {
+    font-size: 10.5px; color: var(--muted-2);
+    display: grid; place-items: center;
+    border-right: 1px solid var(--line);
+  }
+  .allday .ad-cell {
+    border-right: 1px solid var(--line);
+    padding: 6px 8px;
+  }
+  .allday .ad-cell:last-child { border-right: 0; }
+  .ad-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px;
+    font-size: 11.5px; color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .ad-chip .dot { width: 14px; height: 14px; border-radius: 4px; background: #FFE4E6; color: #DC2626; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
+
+  /* Time grid */
+  .grid-rows {
+    display: grid;
+    grid-template-columns: 50px repeat(3, 1fr);
+  }
+  .hr-cell {
+    height: 56px;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    font-size: 10.5px; color: var(--muted-2);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 4px;
+    position: relative;
+    background: #fff;
+  }
+  .lane {
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    position: relative;
+    min-height: 56px;
+    background: #fff;
+  }
+  .lane:last-child { border-right: 0; }
+  .lane.alt { background: #FCFCFD; }
+
+  /* Job cards (positioned absolute) */
+  .job {
+    position: absolute;
+    left: 8px; right: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 6px 14px -8px rgba(0,0,0,0.08);
+    overflow: hidden;
+    z-index: 2;
+  }
+  .job .j-title { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .job .j-meta { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+  .job .j-meta .b { color: var(--ink); font-weight: 500; }
+  .job .j-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .job-btn {
+    flex: 1; font-size: 10.5px; font-weight: 600;
+    border-radius: 6px; padding: 6px 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; border: 1px solid var(--line);
+    font-family: inherit;
+  }
+  .job-btn.reject { background: #fff; color: var(--ink); }
+  .job-btn.accept { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* ====== Highlighted card — exact match to reference ====== */
+  .job.highlight {
+    padding: 16px 16px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .job.highlight .j-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 10px;
+    letter-spacing: -0.005em;
+  }
+  .job.highlight .j-meta {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+  /* Push actions to the bottom of the card */
+  .job.highlight .j-actions {
+    gap: 10px;
+    margin-top: auto;
+    align-items: stretch;
+  }
+  .job.highlight .job-btn {
+    flex: 1;
+    height: 26px;             /* identical compact height for both buttons */
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    gap: 6px;
+    box-sizing: border-box;
+    line-height: 1;
+  }
+  .job.highlight .job-btn svg { width: 10px; height: 10px; stroke-width: 2.3; }
+  .job.highlight .job-btn.reject {
+    background: #FFFFFF;
+    color: var(--ink);
+    border: 1px solid #E5E5E8;
+  }
+  .job.highlight .job-btn.reject svg { color: var(--muted); }
+  .job.highlight .job-btn.accept {
+    background: #0B0B0F;
+    color: #FFFFFF;
+    border: 1px solid #0B0B0F;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 14px -8px rgba(0,0,0,0.35);
+  }
+
+  .job .j-tag {
+    position: absolute; top: 8px; right: 10px;
+    font-size: 9.5px; font-weight: 700; color: var(--ink-soft);
+    background: #F4F4F6; padding: 2px 6px; border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  /* Larger HVAC pill inside the highlighted card */
+  .job.highlight .j-tag {
+    top: 14px; right: 14px;
+    font-size: 11px; font-weight: 600;
+    background: #EDEEF3;
+    color: var(--ink-soft);
+    padding: 4px 11px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+  }
+
+  /* Highlighted (new) job */
+  .job.highlight {
+    border: 1.5px solid var(--red);
+    box-shadow:
+      0 0 0 4px rgba(220,38,38,0.08),
+      0 8px 22px -10px rgba(220,38,38,0.30),
+      0 1px 2px rgba(0,0,0,0.04);
+    background: linear-gradient(180deg, #FFF 0%, #FFFAFB 100%);
+  }
+
+  /* Driving / break info chips */
+  .info-chip {
+    position: absolute; left: 8px; right: 8px;
+    background: #FAFAFB; border: 1px dashed var(--line);
+    border-radius: 6px; padding: 5px 8px;
+    font-size: 10.5px; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+    z-index: 1;
+  }
+
+  /* ─── New scheduled-card style (matches reference image) ─── */
+  .sch-card {
+    position: absolute;
+    left: 6px; right: 6px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 7px 10px 8px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.03);
+    z-index: 2;
+    overflow: hidden;
+  }
+  .sch-card .sch-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 500;
+    margin-bottom: 2px;
+    color: var(--muted);
+    letter-spacing: -0.005em;
+  }
+  .sch-card .sch-top .status {
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .sch-card .sch-top .status::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--st, var(--muted-2));
+  }
+  .sch-card .title {
+    font-size: 12.5px; font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .sch-card .sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 1px;
+    line-height: 1.3;
+  }
+  /* Status variants */
+  .sch-card.in-progress { --st: #16A34A; background: linear-gradient(180deg,#F3FBF6 0%,#fff 60%); }
+  .sch-card.en-route    { --st: #8B5CF6; border-left: 3px solid #8B5CF6; padding-left: 9px; background: linear-gradient(180deg,#F7F4FE 0%,#fff 60%); }
+  .sch-card.arrived     { --st: #3B82F6; background: linear-gradient(180deg,#F2F7FF 0%,#fff 60%); }
+  .sch-card.scheduled   { --st: #D97706; background: linear-gradient(180deg,#FFF8EC 0%,#fff 60%); }
+  /* AI tag in top-right */
+  .sch-card .ai-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9.5px; font-weight: 600;
+    color: #8B5CF6;
+    letter-spacing: 0.01em;
+  }
+  .sch-card .ai-tag::after {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #8B5CF6;
+  }
+  /* Compact one-line variant for tight slots */
+  .sch-card.compact { padding: 5px 9px 6px; }
+  .sch-card.compact .title { font-size: 11.5px; }
+  .sch-card.compact .sub { font-size: 10px; }
+
+  /* Address pill (legacy — kept for any leftover use) */
+  .addr-pill {
+    position: absolute; left: 8px; right: 8px;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px;
+    font-size: 11px; color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+    z-index: 1;
+  }
+  .addr-pill .pin { color: var(--muted-2); }
+  .addr-pill .badge-l { margin-left: auto; width: 16px; height: 16px; border-radius: 50%; background: #F4F4F6; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--muted); }
+
+  /* ============ ANALYTICS PANEL ============ */
+  .analytics {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    padding: 16px 16px;
+    display: flex; flex-direction: column;
+  }
+  .a-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .a-head .big { font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+  .a-head .big small { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .a-head .icon-sq { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
+
+  .a-tabs { display: flex; gap: 14px; margin-bottom: 10px; }
+  .a-tabs .t { font-size: 11.5px; color: var(--muted); padding-bottom: 6px; }
+  .a-tabs .t.active { color: var(--ink); font-weight: 600; border-bottom: 1.5px solid var(--ink); }
+
+  .a-filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .filt {
+    font-size: 10.5px; font-weight: 500; color: var(--ink-soft);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 8px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    background: #fff;
+  }
+  .filt svg { width: 10px; height: 10px; opacity: 0.6; }
+
+  /* Bar chart */
+  .chart {
+    height: 180px;
+    position: relative;
+    margin-bottom: 14px;
+    padding: 0 4px 22px 30px;
+    border-bottom: 1px solid var(--line);
+  }
+  .y-axis {
+    position: absolute; top: 0; bottom: 22px; left: 0; width: 24px;
+    display: flex; flex-direction: column-reverse; justify-content: space-between;
+    font-size: 9.5px; color: var(--muted-2);
+  }
+  .bars {
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px; align-items: end;
+  }
+  .bar-wrap {
+    height: 100%;
+    display: flex; flex-direction: column-reverse;
+    align-items: center;
+    gap: 1px;
+    position: relative;
+  }
+  .bar-wrap .x-lbl {
+    position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
+    font-size: 9.5px; color: var(--muted-2); white-space: nowrap;
+  }
+  .seg { width: 100%; max-width: 28px; border-radius: 2px; transform-origin: bottom; }
+  .seg.s-sched { background: #4F8CFF; }
+  .seg.s-transit { background: #F0B23E; }
+  .seg.s-arrived { background: #5BC58C; }
+  .seg.s-progress { background: #C8C8D2; }
+  .seg.s-complete { background: #A1D3F8; }
+  .seg.s-unsched { background: #2E2E36; }
+
+  /* Legend */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px 16px;
+    font-size: 10.5px; color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  /* Mini table */
+  .table-head, .table-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 0.6fr;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .table-head { color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
+  .table-row { padding: 8px 0; color: var(--ink); font-weight: 500; }
+  .table-row .pip { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #F4F4F6; color: var(--ink-soft); display: inline-block; }
+
+  /* ============ CALLOUT ============ */
+  .callout {
+    position: absolute;
+    top: 220px; left: 380px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 14px 30px -14px rgba(0,0,0,0.18);
+    font-family: var(--hand);
+    font-size: 22px;
+    color: var(--ink);
+    line-height: 1.15;
+    z-index: 30;
+    text-align: center;
+    opacity: 0;
+    animation: calloutIn 4s infinite;
+  }
+  .callout em { font-style: normal; }
+
+  /* SVG arrow */
+  .arrow-svg {
+    position: absolute;
+    top: 230px;
+    left: 560px;
+    width: 200px; height: 90px;
+    z-index: 31;
+    pointer-events: none;
+  }
+  .arrow-svg path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: drawArrow 4s infinite;
+  }
+  .arrow-svg path.head {
+    stroke-dasharray: 30;
+    stroke-dashoffset: 30;
+    animation: drawHead 4s infinite;
+  }
+
+  /* ============ ANIMATIONS — single 4s loop ============ */
+  @keyframes calloutIn {
+    0%      { opacity: 0; transform: translateY(8px) scale(0.95); }
+    18%     { opacity: 0; transform: translateY(8px) scale(0.95); }
+    28%     { opacity: 1; transform: translateY(0) scale(1); }
+    85%     { opacity: 1; transform: translateY(0) scale(1); }
+    95%     { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    100%    { opacity: 0; transform: translateY(8px) scale(0.95); }
+  }
+
+  @keyframes drawArrow {
+    0%   { stroke-dashoffset: 320; }
+    25%  { stroke-dashoffset: 320; }
+    50%  { stroke-dashoffset: 0; }
+    88%  { stroke-dashoffset: 0; }
+    98%  { stroke-dashoffset: 320; }
+    100% { stroke-dashoffset: 320; }
+  }
+  @keyframes drawHead {
+    0%   { stroke-dashoffset: 30; }
+    48%  { stroke-dashoffset: 30; }
+    58%  { stroke-dashoffset: 0; }
+    88%  { stroke-dashoffset: 0; }
+    98%  { stroke-dashoffset: 30; }
+    100% { stroke-dashoffset: 30; }
+  }
+
+  /* Highlighted new job slides down + glows */
+  .job.highlight {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+    animation: jobIn 4s infinite;
+  }
+  @keyframes jobIn {
+    0%    { opacity: 0; transform: translateY(-12px) scale(0.96); filter: blur(3px); }
+    8%    { opacity: 0; transform: translateY(-12px) scale(0.96); filter: blur(3px); }
+    20%   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    24%   { box-shadow: 0 0 0 8px rgba(220,38,38,0.10), 0 10px 28px -8px rgba(220,38,38,0.45); }
+    40%   { box-shadow: 0 0 0 4px rgba(220,38,38,0.08), 0 8px 22px -10px rgba(220,38,38,0.30); }
+    88%   { opacity: 1; transform: translateY(0) scale(1); }
+    96%   { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    100%  { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  }
+
+  /* Bar chart bars grow from bottom */
+  .seg { animation: barGrow 4s infinite; transform: scaleY(0); }
+  @keyframes barGrow {
+    0%, 30%  { transform: scaleY(0); }
+    55%      { transform: scaleY(1); }
+    90%      { transform: scaleY(1); }
+    100%     { transform: scaleY(0); }
+  }
+  /* Stagger bars per column */
+  .bar-wrap:nth-child(1) .seg { animation-delay: 0ms; }
+  .bar-wrap:nth-child(2) .seg { animation-delay: 80ms; }
+  .bar-wrap:nth-child(3) .seg { animation-delay: 160ms; }
+  .bar-wrap:nth-child(4) .seg { animation-delay: 240ms; }
+
+  /* Big number count-up effect (subtle scale) */
+  .a-head .big { animation: pulseBig 4s infinite; }
+  @keyframes pulseBig {
+    0%, 28%   { transform: scale(1); }
+    32%       { transform: scale(1.06); }
+    40%, 100% { transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="title-group">
+      <h1>Dispatch Calendar</h1>
+      <span>Wednesday, November 5, 2025</span>
+    </div>
+    <div class="controls">
+      <button class="ctl">Resource
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button class="ctl">1 hour
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button class="ctl arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="ctl today">Today</button>
+      <button class="ctl arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button class="ctl icon-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8"/><rect x="12" y="6" width="3" height="12"/><rect x="17" y="13" width="3" height="5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- CALENDAR -->
+    <div class="calendar">
+
+      <!-- Tech header -->
+      <div class="tech-row">
+        <div class="tech-cell empty"></div>
+        <div class="tech-cell">
+          <div class="avatar aw">AW</div>
+          <div class="tech-info">
+            <div class="name">Amelia Ward</div>
+            <div class="role">HVAC Installation</div>
+          </div>
+          <span class="pill green">8.0h available</span>
+        </div>
+        <div class="tech-cell">
+          <div class="avatar cp">CP</div>
+          <div class="tech-info">
+            <div class="name">Charlotte Perez</div>
+            <div class="role">Ductwork Installation</div>
+          </div>
+          <span class="pill amber">Unavailable</span>
+        </div>
+        <div class="tech-cell">
+          <div class="avatar ob">OB</div>
+          <div class="tech-info">
+            <div class="name">Olivia Bennett</div>
+            <div class="role">HVAC Repair Service</div>
+          </div>
+          <span class="pill green">2h available</span>
+        </div>
+      </div>
+
+      <!-- All-day -->
+      <div class="allday">
+        <div class="h-label">All-Day</div>
+        <div class="ad-cell">
+          <div class="ad-chip"><span class="dot">P</span> Emergency Plu...</div>
+        </div>
+        <div class="ad-cell"></div>
+        <div class="ad-cell"></div>
+      </div>
+
+      <!-- Time grid -->
+      <div class="grid-rows">
+
+        <!-- Hour labels column -->
+        <div>
+          <div class="hr-cell">6am</div>
+          <div class="hr-cell">7am</div>
+          <div class="hr-cell">8am</div>
+          <div class="hr-cell">9am</div>
+          <div class="hr-cell">10am</div>
+          <div class="hr-cell">11am</div>
+          <div class="hr-cell">12pm</div>
+          <div class="hr-cell">1pm</div>
+          <div class="hr-cell">2pm</div>
+          <div class="hr-cell">3pm</div>
+        </div>
+
+        <!-- Amelia lane -->
+        <div style="display: flex; flex-direction: column;">
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Diana Park</div>
+              <div class="sub">Boiler tune-up</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Drive time 10min</div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <!-- Ethan Collins job 8am-11am — In Progress -->
+            <div class="sch-card in-progress" style="top: 4px; height: 158px;">
+              <div class="sch-top"><span class="status">In Progress</span></div>
+              <div class="title">Ethan Collins</div>
+              <div class="sub">AC install · Job #102</div>
+              <div class="sub" style="margin-top:8px;">88 E 3rd St, Apt 4A<br/>08:00 — 11:00 AM</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px;"></div>
+          <div class="lane" style="height: 56px;"></div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <!-- Accept/Reject 11am -->
+            <div style="position: absolute; left: 8px; right: 8px; top: 4px; display: flex; gap: 6px;">
+              <button class="job-btn reject"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg> Reject</button>
+              <button class="job-btn accept"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg> Accept</button>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Lunch · 30min</div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Madison Square</div>
+              <div class="sub">Service call</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card en-route" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">En Route</span><span class="ai-tag">+ AI</span></div>
+              <div class="title">Wesley Hu</div>
+              <div class="sub">Filter swap</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">77 Pearl St</div>
+              <div class="sub">Maintenance</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charlotte lane -->
+        <div style="display: flex; flex-direction: column;">
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Van restock</div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Safety training</div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Lina Beck</div>
+              <div class="sub">Vent install</div>
+            </div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="sch-card arrived" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Arrived</span></div>
+              <div class="title">Madison Square</div>
+              <div class="sub">Service call</div>
+            </div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Drive time 15min</div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">88 E 3rd St</div>
+              <div class="sub">Apt 4A · Service call</div>
+            </div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Greta Ng</div>
+              <div class="sub">Duct seal</div>
+            </div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Calibration check</div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Break Time</div>
+          </div>
+          <div class="lane alt" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Tom Reilly</div>
+              <div class="sub">Ductwork</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Olivia lane -->
+        <div style="display: flex; flex-direction: column;">
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card arrived" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Arrived</span></div>
+              <div class="title">Maya Cole</div>
+              <div class="sub">Thermostat</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Drive time 12min</div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <!-- HIGHLIGHTED JOB — Orin Williams 8am-11am -->
+            <div class="job highlight" style="top: 4px; height: 230px;">
+              <span class="j-tag">HVAC</span>
+              <div class="j-title">Orin williams</div>
+              <div class="j-meta" style="margin-bottom: 6px;">
+                Job: 102<br/>
+                Nov 05, 2025 08:00 AM<br/>
+                Nov 05, 2025 11:00 AM<br/>
+                88 E 3rd St, Apt 4A, New York,
+              </div>
+              <div class="j-actions">
+                <button class="job-btn reject"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg> Reject</button>
+                <button class="job-btn accept"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg> Accept</button>
+              </div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px;"></div>
+          <div class="lane" style="height: 56px;"></div>
+          <div class="lane" style="height: 56px;"></div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px;">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              HVAC tools estimation
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card en-route" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">En Route</span><span class="ai-tag">+ AI</span></div>
+              <div class="title">Lana Vo</div>
+              <div class="sub">AC service</div>
+            </div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="info-chip" style="top: 22px; text-align: center; justify-content: center;">Drive time 20min</div>
+          </div>
+          <div class="lane" style="height: 56px; position: relative;">
+            <div class="sch-card scheduled" style="top: 4px; bottom: 4px;">
+              <div class="sch-top"><span class="status">Scheduled</span></div>
+              <div class="title">Eric Smith</div>
+              <div class="sub">Diagnostic</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <aside class="analytics">
+      <div class="a-head">
+        <div class="big">205 <small>requests</small></div>
+        <div class="icon-sq">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </div>
+      </div>
+
+      <div class="a-tabs">
+        <div class="t active">Measure</div>
+        <div class="t">Slice</div>
+        <div class="t">Segment</div>
+      </div>
+
+      <div class="a-filters">
+        <div class="filt">Request S..
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="filt">Visit Status
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="filt">Category
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="chart">
+        <div class="y-axis">
+          <span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span>
+        </div>
+        <div class="bars">
+          <div class="bar-wrap">
+            <div class="seg s-sched"   style="height: 38%"></div>
+            <div class="seg s-transit" style="height: 14%"></div>
+            <div class="seg s-arrived" style="height: 18%"></div>
+            <div class="seg s-progress" style="height: 8%"></div>
+            <div class="seg s-complete" style="height: 6%"></div>
+            <span class="x-lbl">New Request</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="seg s-sched"   style="height: 30%"></div>
+            <div class="seg s-transit" style="height: 12%"></div>
+            <div class="seg s-arrived" style="height: 14%"></div>
+            <div class="seg s-progress" style="height: 10%"></div>
+            <div class="seg s-unsched" style="height: 4%"></div>
+            <span class="x-lbl">Unscheduled</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="seg s-sched"   style="height: 46%"></div>
+            <div class="seg s-transit" style="height: 18%"></div>
+            <div class="seg s-arrived" style="height: 20%"></div>
+            <div class="seg s-progress" style="height: 6%"></div>
+            <div class="seg s-complete" style="height: 4%"></div>
+            <span class="x-lbl">Insp. Sched.</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="seg s-sched"   style="height: 22%"></div>
+            <div class="seg s-transit" style="height: 10%"></div>
+            <div class="seg s-arrived" style="height: 12%"></div>
+            <div class="seg s-complete" style="height: 6%"></div>
+            <span class="x-lbl">In Pro..</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#4F8CFF"></i> Scheduled</span>
+        <span><i style="background:#F0B23E"></i> In Transit</span>
+        <span><i style="background:#5BC58C"></i> Arrived</span>
+        <span><i style="background:#C8C8D2"></i> In Progress</span>
+        <span><i style="background:#A1D3F8"></i> Completed</span>
+        <span><i style="background:#2E2E36"></i> Unscheduled</span>
+      </div>
+
+      <div class="table-head">
+        <div>Request Stage</div>
+        <div>Count</div>
+        <div>Visit</div>
+      </div>
+      <div class="table-row">
+        <div>New Request</div>
+        <div>45</div>
+        <div><span class="pip">In P..</span></div>
+      </div>
+
+    </aside>
+
+  </div>
+
+</div>
+
+</body>
+</html>

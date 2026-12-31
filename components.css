@@ -845,7 +845,7 @@
 .app-shots-wrap { position: relative; }
 /* Paged carousel — each page shows a whole number of full phones (never clipped). */
 .app-shots {
-  overflow: hidden; padding: 6px 0 16px; --per: 4; cursor: grab;
+  overflow: hidden; padding: 18px 0 56px; margin: -12px 0 -40px; --per: 4; /* room for the phone shadows inside the clip */ cursor: grab;
 }
 .app-shots.dragging { cursor: grabbing; }
 .app-track {
@@ -866,7 +866,7 @@
   width: 46px; height: 46px; border-radius: 50%;
   background: rgba(18,18,24,0.72); backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(20,20,15,0.16); color: var(--text);
+  border: 1px solid rgba(20,20,15,0.16); color: #fff;
   display: grid; place-items: center; cursor: pointer; z-index: 6;
   box-shadow: 0 10px 26px -8px rgba(0,0,0,0.7);
   transition: opacity .3s, transform .3s, background .25s;
@@ -884,23 +884,21 @@
 
 .app-phone {
   width: 100%; max-width: 244px;
-  background: #0A0A0C; border-radius: 40px; padding: 7px;
-  box-shadow:
-    0 34px 60px -22px rgba(0,0,0,0.85),
-    inset 0 0 0 2px #26262C,
-    inset 0 0 0 6px #050507;
+  position: relative; box-sizing: border-box;
+  background: linear-gradient(#050506,#050506) padding-box, linear-gradient(135deg,#d6d3cc 0%,#7d7a74 14%,#a9a69f 32%,#5f5d58 52%,#b9b6af 72%,#77746e 88%,#cfccc5 100%) border-box;
+  border: 2.5px solid transparent; border-radius: 41px; padding: 6.5px;
+  box-shadow: 0 30px 34px -26px rgba(0,0,0,.55); /* stays inside the 11px side gutter */
   transition: transform .55s cubic-bezier(.22,1,.36,1);
 }
 .app-phone:hover { transform: translateY(-10px); }
 .app-phone img {
   display: block; width: 100%; aspect-ratio: 786 / 1704;
-  object-fit: cover; border-radius: 33px; background: #EBEDEF;
+  object-fit: cover; border-radius: 32px; background: #EBEDEF;
 }
 
 @media (max-width: 720px) {
   .app-listing-head { gap: 16px; }
   .app-icon { width: 72px; height: 72px; border-radius: 17px; }
-  .app-phone { width: 200px; }
 }
 
 /* ── MOBILE SHOWCASE (phone screenshots, like the reference) ── */
@@ -938,20 +936,19 @@
   width: 100%;
   max-width: 300px;
   aspect-ratio: 300 / 620;
-  background: #0A0A0C;
-  border-radius: 46px;
-  padding: 9px;
-  box-shadow:
-    0 40px 80px -24px rgba(0,0,0,0.85),
-    inset 0 0 0 2px #26262C,
-    inset 0 0 0 7px #050507;
+  box-sizing: border-box;
+  background: linear-gradient(#050506,#050506) padding-box, linear-gradient(135deg,#d6d3cc 0%,#7d7a74 14%,#a9a69f 32%,#5f5d58 52%,#b9b6af 72%,#77746e 88%,#cfccc5 100%) border-box;
+  border: 3px solid transparent;
+  border-radius: 50px;
+  padding: 8px;
+  box-shadow: 0 34px 60px -26px rgba(0,0,0,.6);
   transition: transform .6s cubic-bezier(.22,1,.36,1);
 }
 .iphone:hover { transform: translateY(-12px); }
 .iphone-screen {
   position: relative;
   width: 100%; height: 100%;
-  border-radius: 38px;
+  border-radius: 39px;
   overflow: hidden;
   background: #F4F5F7;
   color: #0E0E12;
@@ -1093,3 +1090,23 @@
 
 /* plain captions — no status dots */
 .hi-fi-shot .shot-label .live-dot { display: none; }
+
+/* iPhone hardware: side buttons on both frames, Dynamic Island over app screenshots */
+.iphone::before, .app-phone::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 -6px; pointer-events: none;
+  background:
+    linear-gradient(#77746e,#77746e) 0 17% / 4px 4%,
+    linear-gradient(#77746e,#77746e) 0 25% / 4px 7.5%,
+    linear-gradient(#77746e,#77746e) 0 35% / 4px 7.5%,
+    linear-gradient(#77746e,#77746e) 100% 29% / 4px 12%;
+  background-repeat: no-repeat;
+}
+.app-phone::after {
+  content: ''; position: absolute; top: calc(6.5px + 1.3%); left: 50%; width: 28%; aspect-ratio: 3.5;
+  transform: translateX(-50%); border-radius: 100px; background: #000; pointer-events: none;
+}
+@media (max-width: 680px) {  /* two phones per page: scale the frame with them */
+  .app-phone { border-width: 2px; border-radius: 27px; padding: 4.5px; }
+  .app-phone img { border-radius: 21px; }
+  .app-phone::after { top: calc(4.5px + 1.3%); }
+}

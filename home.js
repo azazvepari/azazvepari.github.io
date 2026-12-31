@@ -198,4 +198,25 @@
       b.addEventListener('mouseleave', function () { b.style.transform = ''; });
     });
   }
+
+  /* ── web redesign tabs ────────────────────────────────────── */
+  document.querySelectorAll('.wr-tabs').forEach(function (bar) {
+    var tabs = [].slice.call(bar.querySelectorAll('.wr-tab'));
+    function pick(n, focus) {
+      n = (n + tabs.length) % tabs.length;
+      tabs.forEach(function (t, i) {
+        t.setAttribute('aria-selected', i === n ? 'true' : 'false');
+        t.tabIndex = i === n ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = i !== n;
+      });
+      if (focus) tabs[n].focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { pick(i); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); pick(i + 1, true); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); pick(i - 1, true); }
+      });
+    });
+  });
 })();

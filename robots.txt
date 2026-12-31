@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://azazmerchant.github.io/Azazvepari-Designer.github.io/sitemap.xml
+Sitemap: https://azazvepari.github.io/sitemap.xml
